@@ -1,0 +1,340 @@
+\documentclass[UTF8,a4paper,11pt,fontset=none]{ctexart}
+\usepackage[margin=23mm,headheight=15pt]{geometry}
+\usepackage{fontspec,graphicx,booktabs,xcolor,fancyhdr,adjustbox,hyperref}
+\hypersetup{hidelinks,pdftitle={RSI综述报告及RSI实验技术报告},pdfauthor={}}
+\IfFontExistsTF{SimSun}{\setCJKmainfont[AutoFakeBold=2]{SimSun}\setCJKsansfont{SimHei}\setCJKmonofont{SimSun}}{\setCJKmainfont[AutoFakeBold=2]{FandolSong-Regular.otf}\setCJKsansfont{FandolHei-Regular.otf}\setCJKmonofont{FandolFang-Regular.otf}}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
+\definecolor{szu}{HTML}{000000}
+\ctexset{subsection/format={\color{black}\sffamily\bfseries\large},subsection/beforeskip=10pt,subsection/afterskip=4pt}
+\setlength{\parskip}{3pt}\emergencystretch=3em
+\pagestyle{fancy}\fancyhf{}\fancyfoot[C]{\thepage}
+\fancyhead[L]{\small RSI-Harness-Scheduler}
+\fancyhead[R]{\small\nouppercase{\leftmark}}
+\newcommand{\parthead}[1]{\markboth{#1}{}\phantomsection\addcontentsline{toc}{section}{#1}\noindent{\LARGE\sffamily\color{black}#1}\par}
+\newcommand{\chapterhead}[1]{\phantomsection\addcontentsline{toc}{subsection}{#1}\noindent{\Large\sffamily #1}\par}
+\begin{document}
+\thispagestyle{empty}
+\noindent{\huge\color{black}\sffamily RSI-Harness-Scheduler}\par\medskip{\color{black}\hrule}
+\vspace{20mm}
+\noindent{\Large深度学习系统与任务调度}\par\vspace{26mm}
+\noindent{\huge\bfseries RSI综述报告及RSI实验技术报告}\par\bigskip
+\noindent{\Large\color{black}面向深度学习训推共卡调度的智能体 Harness\\递归自我改进（RSI）研究}\par
+\vspace{48mm}
+\noindent{\large 研究综述与可复现实验}
+\vfill\noindent Research report\par{\color{black}\hrule}
+\clearpage
+\renewcommand{\contentsname}{总目录}\tableofcontents
+
+
+\clearpage\normalsize
+\parthead{第一部分　RSI 综述报告}
+\subsection*{摘要}
+递归自我改进（Recursive Self-Improvement，RSI）的难点之一，是怎样判断系统在一轮尝试中获得的经验能否改善以后的行为。本文围绕三个问题梳理代表性研究。被修改的对象是什么？反馈由谁给出？改善怎样被保留并在下一轮得到验证？从自博弈、自生成数据到语言反馈和智能体运行框架的演化，改进对象逐步扩展到记忆、工具调用、程序以及生成改进方案的方法。比较这些工作后，我认为应当分别检验单次输出的改善、跨任务可复用的能力变化和改进器本身的提升，并在独立评价、计算预算和安全边界上给出相应证据。\par
+\noindent\quad 关键词　递归自我改进（RSI）　智能体 Harness　自主反馈　程序演化\par
+\subsection*{1　问题的提出}
+同一道题，模型第一次答错，得到提示以后第二次答对。看到这种结果，我最初会把它理解为模型有了进步。但如果拿掉提示、换一道相似的题，它还知道该注意什么吗？如果同样的错误反复出现，上一轮纠错究竟留下了什么？\par
+这个疑问把一次回答的质量和系统持续变化的能力区分开来。Self-Refine 展示了如何在当前任务上反复修改输出[3]，Reflexion 则把尝试得到的经验放进可供以后使用的记忆[4]。两者都有反馈循环，能支持的结论却不同。仅看最终答案，很难判断改进发生在什么地方。\par
+\subsection*{1.1　综述范围}
+本文选取自博弈、语言模型自训练、反思记忆、提示优化、智能体设计和程序自修改等工作，按反馈来源和可继承的对象进行比较。文献既包括直接研究递归改进的方法，也包括提供某个必要环节的相关方法。这里采用代表性研究的叙述性综述，未按统一基准重跑不同论文，因此不以各论文公布的分数作横向排名。\par
+\subsection*{1.2　人的作用}
+人可以在开始前规定任务、允许采取的动作、评价指标和预算。判断自主性时，还应问运行中是否每一轮都需要人指出错误、改写提示或挑选版本。预先规定边界之后，系统能否自己走完反馈、修改和验证这几步，是理解这类工作的起点。\par
+\clearpage\normalsize
+\chapterhead{2　基本原理与能力边界}
+\subsection*{2.1　一次迭代里有哪些对象}
+把第 t 轮的系统版本写作 S(t)，其中可以包含模型权重、记忆和可执行框架。执行器在任务集 D 上运行，留下输出、过程记录与得分。改进器读取这些信息生成候选，再由评价器对候选和原版进行比较，确定下一轮使用的版本。若原版也参与比较，就有机会拒绝错误修改。\par
+\begin{center}\includegraphics[width=0.94\linewidth]{loop.pdf}\par\small 图 1　反馈闭环中，下一轮继承的是通过验证的版本\end{center}
+如果在相同数据上确定性回放，每一轮都保留得分最高的版本，那么保留曲线自然不会变差。这里有一个容易忽略的问题。上升曲线既可能来自真正有用的改进，也可能来自对那批题目越来越熟悉。只有把选版数据与最终检验分开，才能知道改变是否值得保留。\par
+\begin{center}\small 表 1　四种看起来相似的循环，分别需要什么证据\par\medskip\begin{adjustbox}{max width=\linewidth}\begin{tabular}{@{}ccc@{}}\toprule
+层次 & 下一轮继承的对象 & 可以做的检查\\\midrule
+输出修订 & 同一题的草稿 & 盲评修改前后的答案\\
+经验积累 & 记忆或可调用技能 & 清空记忆再做新任务\\
+执行框架演化 & 程序、规则及执行顺序 & 加载新旧版本配对复测\\
+改进器演化 & 生成或验证候选的方法 & 在新任务上比较改进效率\\
+\bottomrule\end{tabular}\end{adjustbox}\end{center}
+\subsection*{2.2　与相关概念的联系}
+自监督学习说明训练信号怎样从数据中获得，自训练关心如何用模型生成的样本继续学习。强化学习通过交互回报更新策略。它们都可以成为闭环中的一个环节。自动机器学习和进化搜索则提供了表示、变异、评价和选择的工具。同一套实现可能同时属于多个范畴。\par
+我倾向于把能持续修改自身可执行策略的系统称为受约束的自我改进系统。更强的主张是系统连产生改进的方法也能改好。要证明后者，至少应当固定任务难度、初始版本和计算预算，再比较两代改进器能带来多少收益。仅仅增加搜索次数也可能提高最终分数。\par
+\clearpage\normalsize
+\chapterhead{3　从学习信号到模型更新}
+\subsection*{3.1　能独立判定结果的任务}
+在棋类自博弈中，规则给出了清楚的终局结果。Silver 等人的工作将搜索得到的走法分布和棋局结局用于网络训练，更新后的网络又参与新的自博弈[18]。这里形成循环的条件相当具体。系统能不断构造任务，有办法判断胜负，也能把经验保留在参数里。\par
+一旦任务从下棋换成解释一段程序，正确性的含义就复杂得多。代码通过了当前测试，仍可能遗漏边界条件。一份解释语句通顺，也可能错误描述执行顺序。评价器能检查什么，直接限制了系统从错误中能够学到什么。\par
+\subsection*{3.2　自生成数据的筛选}
+STaR 从少量带有推理过程的示例出发，为更多问题生成理由，用已知答案筛选；对答错的问题，还可提供答案后重新尝试解释，再用筛选结果训练模型[1]。这种方式把一部分人工编写推理过程的工作交给了模型。它也留下了一处缺口。答案正确时，中间推理仍可能有错。\par
+Self-Instruct 将生成环节前移到指令、输入和输出，经过过滤构造指令微调数据[2]。如果只统计新增样本数，很多措辞不同却考查同一能力的问题可能被重复计入。因此，审查自生成数据时，我更关心新一轮是否覆盖了以往失败的任务，以及困难样本有多少在筛选时被系统性丢弃。\par
+\subsection*{3.3　评价者也在变化}
+以人类示范和偏好为基础的指令学习提供了外部参照[10]。Self-Rewarding Language Models 进一步尝试让模型评价回答，用产生的偏好继续优化，并在下一轮再次承担评价任务[9]。反馈成本可能降低，但被评价者和评价者同时变化会让分数变得难以解释。\par
+举一个假设的例子。第一个版本倾向简短回答，第二个版本更偏爱详细回答。如果两个版本都只给自己的答案打分，第二轮得分更高究竟是答案更好，还是标准变宽了？一种直接的检查是保留两代答案，让两个评价器交叉评分，再由独立测试或盲评核对分歧。这样可以观察标准本身是否漂移。\par
+\clearpage\normalsize
+\chapterhead{4　智能体 Harness 与经验复用}
+\subsection*{4.1　模型之外有哪些可修改的东西}
+本文把 Harness 理解为组织智能体感知、决策、调用工具、保存状态和处理失败的运行与控制框架。不同研究对边界的划分并不完全一致。例如，工具说明可以保存在提示里，也可以由程序按任务临时生成。区分时我更愿意看修改后的对象怎样影响下一次执行。\par
+以编程智能体为例，底层模型可以保持相同。一个版本生成程序后直接返回，另一个版本先运行测试、读取失败样例，再决定是否重写。第二个版本改变了工具调用和停止条件。要判断收益来自执行流程还是额外计算，可以再给第一个版本相同的模型调用预算，比较多次独立生成的效果。\par
+\begin{center}\small 表 2　运行框架中的修改应能从执行记录里找到证据\par\medskip\begin{adjustbox}{max width=\linewidth}\begin{tabular}{@{}ccc@{}}\toprule
+模块 & 可能发生的修改 & 对应的过程证据\\\midrule
+感知 & 增加一种可见状态 & 输入中新增了什么\\
+决策 & 重排条件与分支 & 哪个分支首先命中\\
+工具 & 改变调用时机 & 实际调用顺序和次数\\
+记忆 & 修改写入与检索范围 & 使用了哪次历史经验\\
+验证 & 失败后回退或重试 & 失败样例与版本差异\\
+\bottomrule\end{tabular}\end{adjustbox}\end{center}
+\subsection*{4.2　文字经验和可执行技能}
+Self-Refine 的反馈主要面向当前输出[3]。Reflexion 则将任务反馈转成可供再尝试时使用的语言经验[4]。我认为两者的关键区别可以用一次重置来检查。清掉当前答案之后，系统还能从哪里找到前一次学到的内容？\par
+Voyager 进一步积累可执行技能，在新的交互中检索和组合已有程序[11]。一段技能可以单独运行并检查结果，复用时却仍然依赖环境条件。某段程序在原来的初始状态下成功，新环境里少了一件工具，就可能失败。只保存成功过程而不记录适用条件，容易让记忆成为新的错误来源。\par
+\subsection*{4.3　保留记录和使用记录}
+日志中有一百次失败，不代表生成器理解了一百个错误。研究报告需要说明哪些字段确实进入下一轮决策，哪些仅用于事后分析。进一步删除某类记忆、保持其他条件不变，才有机会估计该记忆带来的贡献。\par
+\clearpage\normalsize
+\chapterhead{5　提示、程序与框架如何演化}
+\subsection*{5.1　从候选分数到修改建议}
+OPRO 将历史候选及其目标值提供给语言模型，用已有结果引导后续搜索[5]。一个分数可以表明改动有效，却很难解释为什么有效。GEPA 利用执行轨迹中的反馈反思提示，并考虑不同候选在各个样例上的优势[13]。后者保留了更多局部信息，适合分析平均分相近、失败样例却不同的情况。\par
+Promptbreeder 的一个有意思之处，是用于生成新任务提示的变异提示也能参与演化[12]。这相当于把“如何提出下一次修改”也放入可搜索范围。若只报告最后找到的任务提示，仍无法判断变异提示本身的价值。可以固定一组初始提示，让新旧变异方式分别运行相同次数再比较。\par
+\subsection*{5.2　把可执行框架作为搜索对象}
+ADAS 的 Meta Agent Search 从历史设计档案中提出新智能体，再通过执行评价候选[14]。STOP 把改进器视作程序，让它参与对改进器自身的修改[15]。Darwin G\"odel Machine 保存可继续修改的智能体代码版本，并通过编程任务评价变化[7]。这些方法之间很重要的一处差别在于搜索能否返回旧分支。某个暂时得分较低的版本，可能恰好提供了后续需要的工具。\par
+2026 年的 The Last Harness You’ll Ever Build 区分了单任务上的 Harness 演化和跨任务的更高层改进[17]。这一划分让我对“递归”有了更具体的判断。前者可以通过加载旧版和新版执行框架来检验；后者还要把改进方法本身拿到新任务上重新运行。\par
+\begin{center}\small 表 3　不同研究中下一轮实际读取的内容\par\medskip\begin{adjustbox}{max width=\linewidth}\begin{tabular}{@{}ccc@{}}\toprule
+方法 & 主要修改对象 & 值得独立检查的因素\\\midrule
+OPRO [5] & 候选解或提示 & 历史分数与额外采样\\
+Promptbreeder [12] & 任务及变异提示 & 变异方式能否迁移\\
+GEPA [13] & 提示组件 & 困难样例是否得到保留\\
+ADAS [14] & 智能体程序设计 & 档案和调用预算\\
+STOP [15] & 程序改进器 & 改进器版本间的差异\\
+DGM [7] & 智能体代码分支 & 旧版是否可重新演化\\
+\bottomrule\end{tabular}\end{adjustbox}\end{center}
+\clearpage\normalsize
+\chapterhead{6　核心机制与技术瓶颈}
+\subsection*{6.1　评价器失误会沿着循环传递}
+Huang 等人研究了缺乏外部反馈时模型的推理纠错能力，发现重新作答有时会把正确答案改错[6]。Valmeekam 等人在规划任务中也考察了模型自我批评与外部验证的差异[8]。这些实验有特定的模型和任务条件，不能推导出所有反思都无效。它们提示我们应分别测量提出改法和识别好改法的能力。\par
+假如验证器能发现语法错误却识别不了逻辑错误，反复优化就可能让程序越来越容易编译，却没有解决用户的问题。即使验证器完全正确，测试集本身也可能很窄。把曾经失败的样例补进开发集有利于修复缺陷，同时必须保留没有反复查看的测试样例。\par
+\subsection*{6.2　筛选怎样改变下一轮数据}
+递归使用生成数据的研究指出，在相应的训练和采样条件下，后代模型可能逐渐丢失原始分布的信息，尾部样本尤其值得注意[16]。这与反复优化同一组测试题有不同的成因。前者涉及训练分布怎样变化，后者涉及选择时利用了哪些测试信息。两者都可能表现为常见题目做得好、罕见情形却失效。\par
+\begin{center}\small 表 4　容易被单一成功率掩盖的问题\par\medskip\begin{adjustbox}{max width=\linewidth}\begin{tabular}{@{}ccc@{}}\toprule
+观察到的现象 & 另一种解释 & 可执行的对照\\\midrule
+评分逐轮上升 & 评价标准同步漂移 & 固定外部评价器复评\\
+执行成功更多 & 调用次数增加 & 匹配时间和调用预算\\
+历史经验有效 & 只记住原题 & 换任务并删除记忆\\
+新版本平均分高 & 少数场景严重退化 & 报告分组与最差表现\\
+\bottomrule\end{tabular}\end{adjustbox}\end{center}
+\subsection*{6.3　可执行代码带来的额外风险}
+允许修改源程序以后，还要考虑系统是否能改变测试条件。假如候选能同时修改评价函数和待测程序，改分数可能比改程序更容易。实际实现可以把评价器与候选的写入范围分离，限制执行时间和工具权限，保留可复核的父子版本，并在验证失败后恢复已知可用的版本。\par
+\clearpage\normalsize
+\chapterhead{7　未来方向与个人思考}
+\subsection*{7.1　评价改进能力本身}
+我认为一个有用的比较方式，是给两个改进器相同的初始系统和相同的时间，记录它们第一次达到可接受水平需要多少次尝试。再引入没有见过的任务，看达到目标的速度能否保持。若只用最后一次的最高分比较，前面浪费了多少轮、试过多少失败版本就看不出来。\par
+这种评价也需要处理没有达到目标的情况。只统计成功任务的平均耗时，可能让一个经常放弃困难任务的系统显得特别快。可以同时公布预算耗尽时的成功比例、达到目标所用成本以及失败任务的类型。\par
+\subsection*{7.2　让经验带着适用条件流动}
+跨任务复用时，我更希望一条经验能同时说明它解决了什么、在哪些条件下有效、在哪些情况下失败。多智能体协作提供了一种验证办法。产生经验的智能体保留原始记录，另一个智能体在新情境中独立复现。若复现失败，就收紧适用条件，或暂缓把它写进共享记忆。\par
+这也涉及成本。所有候选都做昂贵的端到端测试未必合算。可以先用小规模检查排除明显错误，再给留下的少量版本分配更多测试预算。为了防止第一道筛选错过慢热的方案，仍应随机抽查一部分被淘汰版本。\par
+\subsection*{7.3　小结}
+回到最开始的例子，第二次答对只能直接说明这次修改有用。若从先前经验中获得的技能能够在新题上复用，我们有了跨任务改进的证据。若相同预算下，新版本还能更快找到解决另一类问题的办法，就可以进一步研究改进器本身是否进步。\par
+这也是我阅读这些工作后最想保留的一条判断标准。看到一条越来越好的曲线，先问横轴上的每一步究竟继承了什么，再问纵轴是谁给出的，最后检查用于评价的任务有没有被反复用于修改。三个问题中的任何一个没有说明白，系统的能力边界就仍然不清楚。\par
+\clearpage\normalsize
+\chapterhead{参考文献}
+\noindent\small [1] Eric Zelikman et al. STaR: Bootstrapping Reasoning With Reasoning. arXiv:2203.14465, 2022.\par
+\noindent\small [2] Yizhong Wang et al. Self-Instruct: Aligning Language Models with Self-Generated Instructions. arXiv:2212.10560, 2022.\par
+\noindent\small [3] Aman Madaan et al. Self-Refine: Iterative Refinement with Self-Feedback. arXiv:2303.17651, 2023.\par
+\noindent\small [4] Noah Shinn et al. Reflexion: Language Agents with Verbal Reinforcement Learning. arXiv:2303.11366, 2023.\par
+\noindent\small [5] Chengrun Yang et al. Large Language Models as Optimizers. arXiv:2309.03409, 2023.\par
+\noindent\small [6] Jie Huang et al. Large Language Models Cannot Self-Correct Reasoning Yet. arXiv:2310.01798, 2023.\par
+\noindent\small [7] Jenny Zhang et al. Darwin Godel Machine: Open-Ended Evolution of Self-Improving Agents. arXiv:2505.22954, 2025.\par
+\noindent\small [8] Karthik Valmeekam et al. Can Large Language Models Really Improve by Self-critiquing Their Own Plans? arXiv:2310.08118, 2023.\par
+\noindent\small [9] Weizhe Yuan et al. Self-Rewarding Language Models. arXiv:2401.10020, 2024.\par
+\noindent\small [10] Long Ouyang et al. Training language models to follow instructions with human feedback. arXiv:2203.02155, 2022.\par
+\noindent\small [11] Guanzhi Wang et al. Voyager: An Open-Ended Embodied Agent with Large Language Models. arXiv:2305.16291, 2023.\par
+\noindent\small [12] Chrisantha Fernando et al. Promptbreeder: Self-Referential Self-Improvement Via Prompt Evolution. arXiv:2309.16797, 2023.\par
+\noindent\small [13] Lakshya A Agrawal et al. GEPA: Reflective Prompt Evolution Can Outperform Reinforcement Learning. arXiv:2507.19457, 2025.\par
+\noindent\small [14] Shengran Hu et al. Automated Design of Agentic Systems. arXiv:2408.08435, 2024.\par
+\noindent\small [15] Eric Zelikman et al. Self-Taught Optimizer (STOP): Recursively Self-Improving Code Generation. arXiv:2310.02304, 2023.\par
+\noindent\small [16] Ilia Shumailov et al. The Curse of Recursion: Training on Generated Data Makes Models Forget. arXiv:2305.17493, 2023.\par
+\noindent\small [17] Haebin Seong et al. The Last Harness You'll Ever Build. arXiv:2604.21003, 2026.\par
+\noindent\small [18] David Silver et al. Mastering Chess and Shogi by Self-Play with a General Reinforcement Learning Algorithm. arXiv:1712.01815, 2017.\par
+\clearpage\normalsize
+\parthead{第二部分　RSI 实验技术报告}
+\subsection*{面向训推共卡调度的智能体 Harness 递归自我改进}
+\subsection*{摘要}
+本实验将调度器可读取的状态、判断条件、动作和执行顺序保存为可解释的规则文件。给定初始版本和评价目标后，程序自动提出候选、执行测试、保留有效修改，并利用成功和失败记录调整后续搜索。模拟实验表明，框架演化能保留更多训练进度，但在突发请求下容易错过时延目标。增加独立验证后，新测试集的超标组合从 51 个降至 2 个。进一步在 CPU 上训练两隐层分类器并实测训推交替执行，发现直接移植模拟规则效果很差，而使用相同改进器在目标环境重新搜索能够显著降低超时率。\par
+\noindent\quad 关键词　RSI　智能体 Harness　训推共卡　反馈引导搜索　多层感知机\par
+\subsection*{1　研究背景与选题缘由}
+深度学习系统中的资源共享涉及三个相互关联的问题。一张 GPU 怎么同时承担训练和推理？多张卡组成集群之后怎样共享？到了推理服务这一层，又该如何组织请求、缓存和调度？\par
+这次我先从单卡做起。我在读 GPUColo、Orion 和 Tally 时反复想到一个很直接的问题[1–3]。既然用户在等，推理请求来了就停训练，处理完再恢复，行不行？如果请求一直来，训练可能没有多少机会继续。可是只要决定再让训练跑一会儿，就要回答“还能跑多久”。\par
+我原来关心的是配额、每批训练之后的 sleep，以及暂停和恢复。后来想到，无论给这三个动作设了怎样的初值，只要换一段请求序列，我可能又得回来改规则。于是我把作业中的自我改进落实为一个具体问题：能否把原本由我反复完成的试验、比较和改规则交给程序，让它自己决定下一轮应该运行哪个版本？\par
+本文用模拟环境研究共享预算，再用真实网络验证控制流程。两个环境使用同一份规则解释器，但底层动作的时间含义不同，这个差别也是实验要检验的内容。\par
+\clearpage\normalsize
+\chapterhead{2　优化对象与运行框架}
+\subsection*{2.1　什么属于智能体的 Harness}
+我把调度智能体的 Harness 分成固定的规则解释器和可以演化的执行配置。解释器按序检查规则，配置决定看哪些状态、先判断什么、命中后采取什么动作。外层改进器修改的是这份配置。图像分类网络提供真实任务，调度决策由规则智能体完成。\par
+\begin{center}\includegraphics[width=0.94\linewidth]{agent.pdf}\par\small 图 1　同一规则解释器连接模拟预算与真实网络\end{center}
+\begin{center}\small 表 1　可执行配置及其实际效果\par\medskip\begin{adjustbox}{max width=\linewidth}\begin{tabular}{@{}ccc@{}}\toprule
+字段或条件 & 含义 & 执行效果\\\midrule
+cap & 默认训练额度 & 控制每步工作或每块批数\\
+gap & 批间休眠 & 一批结束后延迟提交\\
+queue & 队列长度 & 反映尚未完成的请求数\\
+age & 队首已等待的时间 & 反映最早请求的紧迫性\\
+recent、window & 滑动窗口内的到达数 & 启用、改变或撤掉历史观测\\
+rules & 带优先顺序的规则 & 首条满足条件的规则生效\\
+\bottomrule\end{tabular}\end{adjustbox}\end{center}
+\subsection*{2.2　一份规则文件怎样改变行为}
+初始版本额度为 6，休眠为 0，只有一条规则。队长达到 10 时将额度压到最多 2。若新增“队首年龄达到 45 则暂停”并放在首位，队长 12、年龄 50 时会完全暂停。把这两条换序，相同状态下却只会限额。检查程序专门构造了这个例子，验证调整优先顺序确实改变执行结果。\par
+限制训练、休眠和暂停是三个不同动作。限额减少当前允许的工作量；休眠将批间间隔提高到至少 6 个单位；暂停将本次训练额度置零。下次检查若没有命中暂停条件，便可恢复。没有待处理的请求时采用默认值。此设计未实现硬件抢占。\par
+规则可增加或删除。加入 recent 会同时启用到达记忆，删除它会撤掉该窗口。执行器仍然需要队列数据来处理请求，因此“增加观测”在这里指把状态纳入决策，不能理解成自主编写了新的底层传感器。\par
+\clearpage\normalsize
+\chapterhead{3　反馈怎样改变下一轮 Harness}
+\subsection*{3.1　怎样选择下一轮的运行框架}
+每轮将当前框架和两个候选放在一起，按下表的顺序比较。只有前一项相同，才比较后一项。这种方法称为字典序比较。超时率按百分数记录，1 代表 1\%。模拟开发集取六条轨迹的均值，CPU 开发集取三段计时的中位数。\par
+\begin{center}\small 表 2　每轮选择框架的三个比较步骤\par\medskip\begin{adjustbox}{max width=\linewidth}\begin{tabular}{@{}ccc@{}}\toprule
+顺序 & 比较内容 & 保留原则\\\midrule
+第一步 & 超出 1\% 的幅度 & 达标均记为零，超标越少越好\\
+第二步 & 训练吞吐量 & 超标幅度相同时，吞吐越高越好\\
+第三步 & 实际超时率 & 前两项相同时，超时率越低越好\\
+\bottomrule\end{tabular}\end{adjustbox}\end{center}
+若父版与最好的候选三项都相同，保留父版。以首次 CPU 搜索为例，第 3 轮与第 4 轮保留版本的超时率分别为 0 和 0.278\%，都未超过 1\%。第二步比较时，每秒训练批数从 6820 提高到 7250，因此程序接受了第 4 轮的修改。这个选择允许系统在时限目标以内用一部分时延余量换取训练进度。\par
+\subsection*{3.2　候选从哪里来}
+解释器提供修改额度、间隔、阈值、动作、窗口、相邻优先顺序和增删规则等操作。每个候选只做一次修改，已尝试的配置不再抽取。每轮抽两个不同的子版，运行 10 轮，共评价 21 个版本。被拒绝的版本保留在档案中，不作为下一轮的父版。\par
+当前超标时，降低额度、延长休眠、收紧条件等修改优先。达标时优先尝试相反方向。符合当前方向的实例权重为 3，反向为 0.5，无方向为 1。先按各操作的平均方向权重乘以经验权重抽操作，再在该操作内部按方向抽实例。这样，一个可选值很多的字段不容易仅凭数量占满候选。\par
+\subsection*{3.3　搜索器怎样使用经验}
+操作权重初始为 1。每轮按候选产生顺序更新，胜出候选的操作乘 1.5，其他候选的操作乘 0.85，结果限制在 0.25 至 4。一次成功会提高再次选择该操作的机会，但不会让其他操作永远消失。生成器读取的是超时风险、去重集合和这些权重，P99 保留给事后分析。\par
+人工事先确定了目标、动作语义、取值范围、预算和随机种子。每轮的两个候选、接受与否、下轮父版和权重变化都由程序决定，运行中不需人工逐轮选择。第 7 章的验证实验是看到失败后由我追加的设计，不能记作程序自己发现了新的目标。\par
+\clearpage\normalsize
+\chapterhead{4　模拟负载与实验设计}
+\subsection*{4.1　共享预算与统计窗口}
+每次回放持续 6000 ms，每毫秒有 10 个计算单位，训练始终有下一批，每批需要 200 单位。先按当前额度推进训练，批末剩余容量交给推理，推理按先来先服务处理，每个请求等概率消耗 40、60 或 80 单位。训练暂停时保留进度，休眠独立倒计时。即使推理队列为空，训练仍受默认额度限制，因此一部分预算会闲置。\par
+请求完成时间减到达时间得到端到端时延，严格超过 100 ms 记为超时。窗口结束后停止注入并清空队列，避免最慢的请求从统计中消失。P99 取排序后位置为样本数乘 0.99 向上取整的值。训练工作量在窗口结束时截取，除以 200 和 6 得到等效批次/秒。\par
+\begin{center}\small 表 3　每毫秒独立判断一次是否到达，最多一个请求\par\medskip\begin{adjustbox}{max width=\linewidth}\begin{tabular}{@{}ccc@{}}\toprule
+模式 & 到达概率 & 用途\\\midrule
+平稳 & 恒为 0.065 & 开发与测试\\
+阶跃 & 前半 0.035，后半 0.095 & 开发与测试\\
+突发 & 每秒前 200 ms 为 0.135，其余 0.0475 & 主实验仅测试\\
+周期 & 0.065 加振幅 0.045、周期 1 秒的正弦 & 主实验仅测试\\
+\bottomrule\end{tabular}\end{adjustbox}\end{center}
+四种序列的期望到达量均为每秒 65 个。以突发为例，前五分之一与后五分之四的概率加权后仍为 0.065。这样更容易分析请求集中程度的影响。这四种到达方式只用于构造合成场景。\par
+\subsection*{4.2　如何保证各方法面对相同任务}
+每次搜索在平稳和阶跃模式下各用种子 1 至 3。搜索本身取种子 41 至 45，五组方法各运行五次。测试换为种子 101 至 110，四种模式共 40 条。每个方法的五个最终版本分别回放这 40 条，得到 200 个配对组合。它们共享轨迹，不能当作 200 条独立负载。\par
+固定对照包括初始策略、只给 4 单位且不启用规则的固定配额、额度 6 且休眠 4 并在等待 60 ms 时暂停的人工策略。所有对照均为本实验设定，没有将简化规则当作 GPUColo、Orion 或 Tally 原系统。\par
+\clearpage\normalsize
+\chapterhead{5　版本演化与失败候选}
+\subsection*{5.1　跟踪一条完整的父子关系}
+选定编号最小的搜索种子 41 展示过程。初版的开发集超时率为 23.965\%。第一轮生成两个候选。增加队首年龄判断的版本得到每秒 26.63 等效批次，却仍有约 1.50\% 的请求超时。另一版在最近 100 ms 到达至少 6 个请求时限额，超时率降到零。程序保留后者，将增加历史观测的权重从 1 提高到 1.5。\par
+\begin{center}\includegraphics[width=0.94\linewidth]{path.pdf}\par\small 图 2　种子 41 的保留版本，圆点为每轮结束时的训练吞吐\end{center}
+\begin{center}\small 表 4　模拟开发集，截取实际记录中的几个决定\par\medskip\begin{adjustbox}{max width=\linewidth}\begin{tabular}{@{}ccccc@{}}\toprule
+轮次 & 操作或结果 & 超时率 \% & 吞吐 & 处理\\\midrule
+1 & 增加近期到达条件 & 0.000 & 21.555 & 保留\\
+2 & 交换顺序 & 0.000 & 21.555 & 同分拒绝\\
+3 & 到达阈值改为 8 & 0.000 & 23.462 & 保留\\
+7 & 修改历史窗口 & 21.88 & 26.80 & 超标拒绝\\
+9 & 到达阈值改为 10 & 0.085 & 25.517 & 保留\\
+\bottomrule\end{tabular}\end{adjustbox}\end{center}
+\subsection*{5.2　为什么拒绝的修改也值得看}
+第二轮交换顺序后分数没有变化。回看两条规则，它们对应的动作都是限额。即使先命中了不同条件，最终动作也相同。这提醒我，框架文件有差异，并不保证可观察行为有差异。程序只按配置去重，仍可能把预算花在行为相同的版本上。\par
+第 4 至 8 轮都没有替换父版本，第 9 轮才出现新的提升。十轮中只接受三次更新。平坦区间表示当时抽到的候选没有胜出，不能据此判断已经找到全局最优。更重要的是，最后开发集超时率仅 0.085\%，换到测试集却达到 1.158\%。继承了一条有效规则，仍不保证该规则适用于未见过的负载。\par
+\clearpage\normalsize
+\chapterhead{6　同预算对照与消融实验}
+\subsection*{6.1　允许改变规则结构有什么用}
+所有搜索方法均为每次 21 个不同配置、每个配置六次回放。下表前三行各测 40 条，后五行各测 200 个组合。超时率、P99 与吞吐均先按单条轨迹计算，再等权平均。超标指该条轨迹超时率大于 1\%。\par
+\begin{center}\small 表 5　主测试集结果，P99 以 ms 计，吞吐以等效批次/秒计\par\medskip\begin{adjustbox}{max width=\linewidth}\begin{tabular}{@{}ccccc@{}}\toprule
+方法 & 超时率 \% & P99 & 吞吐 & 超标数\\\midrule
+初始版本 & 23.845 & 142.80 & 27.23 & 40 / 40\\
+固定配额 & 7.369 & 116.60 & 20.00 & 26 / 40\\
+人工规则 & 0.102 & 79.25 & 24.23 & 1 / 40\\
+只改配额与休眠 & 0.256 & 70.31 & 15.66 & 17 / 200\\
+随机邻域搜索 & 0.453 & 77.95 & 25.37 & 22 / 200\\
+关闭操作经验 & 1.146 & 93.97 & 26.42 & 59 / 200\\
+关闭到达窗口 & 1.037 & 91.92 & 24.50 & 60 / 200\\
+完整闭环 & 1.159 & 95.45 & 26.65 & 63 / 200\\
+\bottomrule\end{tabular}\end{adjustbox}\end{center}
+只改数值的策略给推理留出了较大余量，代价是训练推进较慢。允许修改决策结构后，完整闭环确实保留了更多训练进度，但 1.159\% 已经超过要求。如果仍按自己的目标函数评价，就不能把吞吐最高的搜索方法写成综合最优。\par
+\subsection*{6.2　反馈方向和历史记忆是否有帮助}
+随机对照仍保留父子比较、去重和相同预算，只撤掉候选生成时的方向偏好和操作经验。它在这批测试中比完整闭环更稳。关闭操作经验后仍按超标情况引导搜索，超标组合为 59 个，比完整方法少 4 个。五次搜索没有提供操作权重更新能稳定改善泛化的证据。\par
+关闭到达窗口只禁止 recent 条件，保留操作经验。两种记忆的用途不同。前者告诉调度器刚才来了多少请求，后者影响改进器下一轮试什么。两项消融都会改变整条搜索路径，不能用这张表断言某一条具体规则一定有害。\par
+\clearpage\normalsize
+\chapterhead{7　负载变化与独立验证}
+\subsection*{7.1　平均值把什么藏起来了}
+\begin{center}\small 表 6　各模式的平均超时率及完整闭环的超标组合\par\medskip\begin{adjustbox}{max width=\linewidth}\begin{tabular}{@{}ccccc@{}}\toprule
+到达模式 & 人工规则 \% & 完整闭环 \% & 完整闭环 P99 & 超标数\\\midrule
+平稳 & 0.000 & 0.208 & 84.98 & 3 / 50\\
+阶跃 & 0.000 & 0.759 & 94.42 & 19 / 50\\
+突发 & 0.409 & 2.946 & 108.48 & 32 / 50\\
+周期 & 0.000 & 0.723 & 93.92 & 9 / 50\\
+\bottomrule\end{tabular}\end{adjustbox}\end{center}
+突发模式贡献了 63 个超标组合中的 32 个。只把请求成本提高 25\%，保持到达计划和规则不变，完整方法的平均超时率进一步升至 19.766\%，人工规则为 2.301\%。原来在低负载下争取的训练份额，到了高负载时就可能挤占必要的推理时间。\par
+\subsection*{7.2　一次事后追加的检验}
+我想知道，失败是因为候选里根本没有稳定规则，还是最后选错了版本。于是保留五次搜索各自的全部 21 个候选，用四种模式的新种子 11 至 13 验证。先比较 12 条中最差超时率超出 1\% 的幅度，再按平均吞吐和平均超时率排序。最后用从未参加这两次选择的种子 201 至 210 做配对测试。\par
+\begin{center}\small 表 7　相同候选档案、相同新测试轨迹，不同选版方式\par\medskip\begin{adjustbox}{max width=\linewidth}\begin{tabular}{@{}ccccc@{}}\toprule
+选版方法 & 超时率 \% & P99 (ms) & 吞吐 & 超标数\\\midrule
+原开发集胜者 & 0.876 & 93.72 & 26.78 & 51 / 200\\
+独立验证再选 & 0.031 & 64.52 & 25.05 & 2 / 200\\
+\bottomrule\end{tabular}\end{adjustbox}\end{center}
+每次搜索额外付出 252 次回放，吞吐减少约 6.48\%。种子 41 的新版本同时使用队首等待、近期到达和队长三个条件。它来自原有档案，说明在这组实验里，保存被拒绝的版本有实际用途。\par
+这里同时改变了验证数据的覆盖范围与比较准则。两项变化各贡献多少还不能分开判断。由于验证已覆盖四种模式，这一页最后的测试只能说明换种子后的表现，不能再宣称它面对的是从未接触过的负载类型。\par
+\clearpage\normalsize
+\chapterhead{8　神经网络训练与推理环境}
+\subsection*{8.1　从像素到十类数字}
+我用七段数码管的形状构造 0 至 9 的模板，在 12 \(\times\) 12 画布上沿两个方向各随机平移至多一个像素，再以 6\% 的概率翻转每个像素。种子为 2026，生成 3000 张训练图和 1000 张测试图，类别均衡。训练和测试共享数字模板，这项结果只反映识别这类扰动图像的能力。\par
+输入展开成 144 维向量，依次通过 64 和 32 个 ReLU 单元，最后输出十类分数。网络不设偏置，三个矩阵共 11584 个参数。按输入宽度设置初始化方差 2 / fan-in。每批 50 张图，用学习率 0.08 的随机梯度下降训练 20 轮。\par
+\subsection*{8.2　网络如何学习}
+前向传播时先减去每行最大分数，再用 softmax 得到概率，计算真实类别的平均负对数概率。输出层的梯度为概率矩阵减去独热标签后除以批大小。误差乘上下一层权重的转置向前传递，并在 ReLU 未激活的位置置零。每层输入的转置乘这一层的误差得到权重梯度。程序用 NumPy 直接实现上述运算。\par
+\begin{center}\includegraphics[width=0.94\linewidth]{learn.pdf}\par\small 图 3　独立测试集分类准确率，横轴为训练轮次\end{center}
+第 1 轮训练交叉熵为 2.1802，第 20 轮为 0.0732。初始化时正确率为 7.8\%，最后在 1000 张图中识别正确 910 张。训练轮数事先固定，前台推理冻结最后一轮权重。另一个网络从独立初值开始，在调度期间重复执行前向、反向和权重更新，每次计时前恢复相同初值。\par
+这里有两条不同的反馈路径。分类错误通过交叉熵改变权重，推理超时和训练进度通过外层比较改变运行框架。上一张图只能证明网络发生了学习。判断 Harness 有没有改善，需要看下一章的执行记录。\par
+\clearpage\normalsize
+\chapterhead{9　真实 CPU 训推调度与迁移}
+\subsection*{9.1　让同一个解释器控制真实矩阵运算}
+在 AMD Ryzen 7 H 255 上使用 Python 3.12.14 和 NumPy 2.3.5，限制常用数值库为单线程。每段 200 ms，每 20 ms 同时到达 16 个请求，外加 200 个均匀随机到达的请求，共 360 个。时限为 2 ms。每次检查先对至多一个已到请求做分类，再执行最多 cap 个训练批次。暂停时不做训练，下一次检查重新判断。\par
+将 2 ms 换算成 100 个控制时间单位，故年龄 45 对应 0.9 ms。间隔每单位忙等 20 微秒，休眠结束时若已有请求则提前结束训练块。这里串行交替执行，额度代表连续训练批数。计时从计划到达到分类完成，窗口结束后仍清空请求。P99 采用 NumPy 的 higher 分位方法。\par
+\subsection*{9.2　直接移植与在目标机器重新搜索}
+初始、人工、直接移植和本机改进四个版本，在种子 101 至 112 上轮换先后顺序测量。直接移植用模拟搜索 41 的末版。本机搜索从相同初版出发，使用种子 0、1、2 评价每个候选。下表是首次完整运行中 12 段计时各指标的中位数。\par
+\begin{center}\small 表 8　真实 CPU 计时，训练吞吐为完整批次/秒\par\medskip\begin{adjustbox}{max width=\linewidth}\begin{tabular}{@{}ccccc@{}}\toprule
+版本 & 超时率 \% & P99 (ms) & 训练吞吐 & 超标段数\\\midrule
+初始 & 92.222 & 10.234 & 6795.0 & 12 / 12\\
+人工 & 0.000 & 1.633 & 4112.5 & 0 / 12\\
+模拟直接移植 & 91.389 & 10.086 & 6807.5 & 12 / 12\\
+本机改进 & 0.833 & 1.915 & 6830.0 & 4 / 12\\
+\bottomrule\end{tabular}\end{adjustbox}\end{center}
+首轮加入年龄达到 90 就暂停的条件，开发超时率从 93.611\% 降至 21.389\%。第 3 轮改成 30 后降为零。第 4 轮放宽至 45，开发超时率 0.278\%，训练吞吐从 6820 提高到 7250，程序保留此版。只根据近期到达限额仍可能在每条推理之间夹进两批训练，直接暂停则能连续消化积压。这解释了为何移植的版本未能保护短时限请求。\par
+\clearpage\normalsize
+\chapterhead{10　开销、局限性与个人思考}
+\subsection*{10.1　再跑一次会不会找到同一个版本}
+第二次从头训练和搜索，模拟主测试表与首次逐字节相同。CPU 搜索却把等待阈值选成 30，批间休眠选成 5。两次都加入了依据队首等待暂停的规则，但具体执行节奏不同。下表为第二次运行的独立计时中位数。\par
+\begin{center}\small 表 9　完整复跑结果，时间以 ms 计\par\medskip\begin{adjustbox}{max width=\linewidth}\begin{tabular}{@{}ccccc@{}}\toprule
+版本 & 超时率 \% & P99 & 训练批次/秒 & 超标段数\\\midrule
+初始 & 87.639 & 9.882 & 7177.5 & 12 / 12\\
+人工 & 0.000 & 1.599 & 4325.0 & 1 / 12\\
+模拟直接移植 & 89.167 & 9.103 & 7252.5 & 12 / 12\\
+本机改进 & 0.000 & 1.066 & 4002.5 & 0 / 12\\
+\bottomrule\end{tabular}\end{adjustbox}\end{center}
+两次运行都说明长时间连续训练会拖慢前台响应，但第二次本机改进的吞吐低于人工规则。短时测量有噪声，且父版复用先前成绩，没有在每轮与候选重新交替计时。一次偏高的吞吐估计可能使后续版本更难胜出。若要进一步验证，我会先增加测量时长，让得分接近的两个版本多做配对复测。\par
+\subsection*{10.2　改进的代价}
+模拟五类方法共用 25 次搜索，每次 126 次回放。完整方法平均每次搜索约 1.59 秒，五次共 50 轮，19 轮替换父版。首次 CPU 搜索共 63 段开发计时，实际约 12.65 秒，不含训练前台模型和最后的独立测试。不同方法的计时还受系统负载影响，比较时主要依据评价次数。\par
+\subsection*{10.3　结论}
+这次实验改变了我对暂停训练的看法。暂停规则即使写得正确，检查得太晚也会错过时限。程序能够自行调整何时暂停，甚至决定要不要为此增加一条规则；可它不会因为一次突发负载失败，就主动把“按平均表现选版”改成“同时检查最差轨迹”。这一步仍来自人的分析。\par
+我把它称为受约束的 Harness 递归自我改进，依据是前一轮新加入的规则成了下一轮继续修改的对象。若每轮都从初版出发，就无法先加入历史观测，再修改它的阈值。系统可以调整操作的选择权重，但没有学会重写搜索算法或评价器。实验也没有测量真实 GPU 上的抢占、带宽争用和暂停生效延迟。\par
+\clearpage\normalsize
+\chapterhead{参考文献}
+\noindent [1] Guoyu Chen, Srinivasan Subramaniyan, Xiaorui Wang. Latency-Guaranteed Co-Location of Inference and Training for Reducing Data Center Expenses. IEEE ICDCS, 2024.\par
+\noindent [2] Foteini Strati, Xianzhe Ma, Ana Klimovic. Orion: Interference-aware, Fine-grained GPU Sharing for ML Applications. EuroSys, 2024.\par
+\noindent [3] Wei Zhao et al. Tally: Non-Intrusive Performance Isolation for Concurrent Deep Learning Workloads. arXiv:2410.07381, 2024.\par
+\clearpage\normalsize
+\chapterhead{附录}
+\subsection*{A　项目与实验记录索引}
+项目名称为 RSI-Harness-Scheduler。实验代码及原始记录位于仓库的 labs 目录。\par
+labs/README.md 说明运行环境、实验入口和配置。首次报告数据保存在 reference 目录，第二次 CPU 实测保存在 repeat 目录。下列索引将主要结论对应到可检查的文件。\par
+\begin{center}\small 表 A1　实验结果与证据\par\medskip\begin{adjustbox}{max width=\linewidth}\begin{tabular}{@{}cc@{}}\toprule
+记录 & 核查内容\\\midrule
+full-41.json & 父版、两个候选、是否替换与操作权重\\
+harness\_v0.json 至 harness\_v10.json & 同一条演化路径的逐轮配置\\
+policies.json、test.csv & 冻结版本、主测试与工作量放大\\
+validation.json、guard.json & 独立选版及 400 行配对复测\\
+learning.csv & 每轮交叉熵和数字分类准确率\\
+cpu-search.json & 开发计时与实际接受的修改\\
+cpu-test.json & 四个版本的 48 段独立计时\\
+\bottomrule\end{tabular}\end{adjustbox}\end{center}
+\subsection*{B　核对一次真实修改}
+查看 full-41.json 第 1 轮与第 3 轮的 parent 和 h。第一轮以前没有 recent，第三轮已经在修改这条规则的阈值。再比较第 2 轮，交换条件顺序虽然写出了不同配置，实际得分相同，winner 为 keep。这个例子同时展示了跨轮继承和拒绝无效修改。\par
+\subsection*{C　如何区分一次调度与一次自我改进}
+在同一份配置下，队伍变长，智能体从正常训练切换到限额，这是一次运行时决策。要核对框架是否改变，可以同时查看下表中的文件，再用同一条队列记录比较规则的执行结果。\par
+\begin{center}\small 表 A2　种子 41 的三个版本，默认额度均为 6\par\medskip\begin{adjustbox}{max width=\linewidth}\begin{tabular}{@{}ccc@{}}\toprule
+版本 & 观察及动作 & 下一轮可以继续修改的内容\\\midrule
+初版 & 队长达到 10 时限额 & 队长条件及其动作\\
+第 1 轮 & 新增近 100 ms 到达 6 个即限额 & 新增的时间窗与到达阈值\\
+第 3 轮 & 将上述到达阈值从 6 改为 8 & 保留的两条规则及顺序\\
+\bottomrule\end{tabular}\end{adjustbox}\end{center}
+例如队列里还有 3 个请求，最近 100 ms 总共到达了 7 个。初版只看队长，额度为 6。第 1 轮的规则会把额度降到 2。第 3 轮把到达阈值提高到 8，同一状态下恢复为 6。这个手算例子说明，版本差异可以落实到实际动作。\par
+\end{document}

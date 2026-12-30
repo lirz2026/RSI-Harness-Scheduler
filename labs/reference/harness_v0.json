@@ -1,0 +1,12 @@
+{
+  "cap": 6,
+  "gap": 0,
+  "window": 0,
+  "rules": [
+    [
+      "queue",
+      10,
+      "limit"
+    ]
+  ]
+}

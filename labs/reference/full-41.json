@@ -1,0 +1,1212 @@
+{
+  "kind": "full",
+  "seed": 41,
+  "seconds": 1.7997265000012703,
+  "versions": 21,
+  "history": [
+    {
+      "turn": 1,
+      "parent": {
+        "cap": 6,
+        "gap": 0,
+        "window": 0,
+        "rules": [
+          [
+            "queue",
+            10,
+            "limit"
+          ]
+        ]
+      },
+      "before": {
+        "n": 406.8333333333333,
+        "miss": 23.96478422610614,
+        "p99": 140.83333333333334,
+        "train": 26.894444444444446,
+        "pause": 0.0,
+        "stops": 0
+      },
+      "risk": true,
+      "trials": [
+        {
+          "op": "add_recent",
+          "h": {
+            "cap": 6,
+            "gap": 0,
+            "window": 100,
+            "rules": [
+              [
+                "recent",
+                6,
+                "limit"
+              ],
+              [
+                "queue",
+                10,
+                "limit"
+              ]
+            ]
+          },
+          "m": {
+            "n": 406.8333333333333,
+            "miss": 0.0,
+            "p99": 46.166666666666664,
+            "train": 21.555,
+            "pause": 0.0,
+            "stops": 0
+          }
+        },
+        {
+          "op": "add_age",
+          "h": {
+            "cap": 6,
+            "gap": 0,
+            "window": 0,
+            "rules": [
+              [
+                "age",
+                90,
+                "pause"
+              ],
+              [
+                "queue",
+                10,
+                "limit"
+              ]
+            ]
+          },
+          "m": {
+            "n": 406.8333333333333,
+            "miss": 1.499022176066229,
+            "p99": 101.33333333333333,
+            "train": 26.630555555555556,
+            "pause": 5.091666666666667,
+            "stops": 53.5
+          }
+        }
+      ],
+      "winner": "add_recent",
+      "h": {
+        "cap": 6,
+        "gap": 0,
+        "window": 100,
+        "rules": [
+          [
+            "recent",
+            6,
+            "limit"
+          ],
+          [
+            "queue",
+            10,
+            "limit"
+          ]
+        ]
+      },
+      "after": {
+        "n": 406.8333333333333,
+        "miss": 0.0,
+        "p99": 46.166666666666664,
+        "train": 21.555,
+        "pause": 0.0,
+        "stops": 0
+      },
+      "weights": {
+        "add_recent": 1.5,
+        "add_age": 0.85
+      }
+    },
+    {
+      "turn": 2,
+      "parent": {
+        "cap": 6,
+        "gap": 0,
+        "window": 100,
+        "rules": [
+          [
+            "recent",
+            6,
+            "limit"
+          ],
+          [
+            "queue",
+            10,
+            "limit"
+          ]
+        ]
+      },
+      "before": {
+        "n": 406.8333333333333,
+        "miss": 0.0,
+        "p99": 46.166666666666664,
+        "train": 21.555,
+        "pause": 0.0,
+        "stops": 0
+      },
+      "risk": false,
+      "trials": [
+        {
+          "op": "remove",
+          "h": {
+            "cap": 6,
+            "gap": 0,
+            "window": 100,
+            "rules": [
+              [
+                "recent",
+                6,
+                "limit"
+              ]
+            ]
+          },
+          "m": {
+            "n": 406.8333333333333,
+            "miss": 0.0,
+            "p99": 46.166666666666664,
+            "train": 21.555,
+            "pause": 0.0,
+            "stops": 0
+          }
+        },
+        {
+          "op": "order",
+          "h": {
+            "cap": 6,
+            "gap": 0,
+            "window": 100,
+            "rules": [
+              [
+                "queue",
+                10,
+                "limit"
+              ],
+              [
+                "recent",
+                6,
+                "limit"
+              ]
+            ]
+          },
+          "m": {
+            "n": 406.8333333333333,
+            "miss": 0.0,
+            "p99": 46.166666666666664,
+            "train": 21.555,
+            "pause": 0.0,
+            "stops": 0
+          }
+        }
+      ],
+      "winner": "keep",
+      "h": {
+        "cap": 6,
+        "gap": 0,
+        "window": 100,
+        "rules": [
+          [
+            "recent",
+            6,
+            "limit"
+          ],
+          [
+            "queue",
+            10,
+            "limit"
+          ]
+        ]
+      },
+      "after": {
+        "n": 406.8333333333333,
+        "miss": 0.0,
+        "p99": 46.166666666666664,
+        "train": 21.555,
+        "pause": 0.0,
+        "stops": 0
+      },
+      "weights": {
+        "add_recent": 1.5,
+        "add_age": 0.85,
+        "remove": 0.85,
+        "order": 0.85
+      }
+    },
+    {
+      "turn": 3,
+      "parent": {
+        "cap": 6,
+        "gap": 0,
+        "window": 100,
+        "rules": [
+          [
+            "recent",
+            6,
+            "limit"
+          ],
+          [
+            "queue",
+            10,
+            "limit"
+          ]
+        ]
+      },
+      "before": {
+        "n": 406.8333333333333,
+        "miss": 0.0,
+        "p99": 46.166666666666664,
+        "train": 21.555,
+        "pause": 0.0,
+        "stops": 0
+      },
+      "risk": false,
+      "trials": [
+        {
+          "op": "threshold",
+          "h": {
+            "cap": 6,
+            "gap": 0,
+            "window": 100,
+            "rules": [
+              [
+                "recent",
+                8,
+                "limit"
+              ],
+              [
+                "queue",
+                10,
+                "limit"
+              ]
+            ]
+          },
+          "m": {
+            "n": 406.8333333333333,
+            "miss": 0.0,
+            "p99": 53.666666666666664,
+            "train": 23.4625,
+            "pause": 0.0,
+            "stops": 0
+          }
+        },
+        {
+          "op": "window",
+          "h": {
+            "cap": 6,
+            "gap": 0,
+            "window": 50,
+            "rules": [
+              [
+                "recent",
+                6,
+                "limit"
+              ],
+              [
+                "queue",
+                10,
+                "limit"
+              ]
+            ]
+          },
+          "m": {
+            "n": 406.8333333333333,
+            "miss": 8.907350656633119,
+            "p99": 115.83333333333333,
+            "train": 26.049722222222222,
+            "pause": 0.0,
+            "stops": 0
+          }
+        }
+      ],
+      "winner": "threshold",
+      "h": {
+        "cap": 6,
+        "gap": 0,
+        "window": 100,
+        "rules": [
+          [
+            "recent",
+            8,
+            "limit"
+          ],
+          [
+            "queue",
+            10,
+            "limit"
+          ]
+        ]
+      },
+      "after": {
+        "n": 406.8333333333333,
+        "miss": 0.0,
+        "p99": 53.666666666666664,
+        "train": 23.4625,
+        "pause": 0.0,
+        "stops": 0
+      },
+      "weights": {
+        "add_recent": 1.5,
+        "add_age": 0.85,
+        "remove": 0.85,
+        "order": 0.85,
+        "threshold": 1.5,
+        "window": 0.85
+      }
+    },
+    {
+      "turn": 4,
+      "parent": {
+        "cap": 6,
+        "gap": 0,
+        "window": 100,
+        "rules": [
+          [
+            "recent",
+            8,
+            "limit"
+          ],
+          [
+            "queue",
+            10,
+            "limit"
+          ]
+        ]
+      },
+      "before": {
+        "n": 406.8333333333333,
+        "miss": 0.0,
+        "p99": 53.666666666666664,
+        "train": 23.4625,
+        "pause": 0.0,
+        "stops": 0
+      },
+      "risk": false,
+      "trials": [
+        {
+          "op": "threshold",
+          "h": {
+            "cap": 6,
+            "gap": 0,
+            "window": 100,
+            "rules": [
+              [
+                "recent",
+                4,
+                "limit"
+              ],
+              [
+                "queue",
+                10,
+                "limit"
+              ]
+            ]
+          },
+          "m": {
+            "n": 406.8333333333333,
+            "miss": 0.0,
+            "p99": 43.5,
+            "train": 20.09166666666667,
+            "pause": 0.0,
+            "stops": 0
+          }
+        },
+        {
+          "op": "add_age",
+          "h": {
+            "cap": 6,
+            "gap": 0,
+            "window": 100,
+            "rules": [
+              [
+                "age",
+                15,
+                "sleep"
+              ],
+              [
+                "recent",
+                8,
+                "limit"
+              ],
+              [
+                "queue",
+                10,
+                "limit"
+              ]
+            ]
+          },
+          "m": {
+            "n": 406.8333333333333,
+            "miss": 30.260062605421098,
+            "p99": 346.8333333333333,
+            "train": 26.223333333333333,
+            "pause": 0.0,
+            "stops": 0
+          }
+        }
+      ],
+      "winner": "keep",
+      "h": {
+        "cap": 6,
+        "gap": 0,
+        "window": 100,
+        "rules": [
+          [
+            "recent",
+            8,
+            "limit"
+          ],
+          [
+            "queue",
+            10,
+            "limit"
+          ]
+        ]
+      },
+      "after": {
+        "n": 406.8333333333333,
+        "miss": 0.0,
+        "p99": 53.666666666666664,
+        "train": 23.4625,
+        "pause": 0.0,
+        "stops": 0
+      },
+      "weights": {
+        "add_recent": 1.5,
+        "add_age": 0.7224999999999999,
+        "remove": 0.85,
+        "order": 0.85,
+        "threshold": 1.275,
+        "window": 0.85
+      }
+    },
+    {
+      "turn": 5,
+      "parent": {
+        "cap": 6,
+        "gap": 0,
+        "window": 100,
+        "rules": [
+          [
+            "recent",
+            8,
+            "limit"
+          ],
+          [
+            "queue",
+            10,
+            "limit"
+          ]
+        ]
+      },
+      "before": {
+        "n": 406.8333333333333,
+        "miss": 0.0,
+        "p99": 53.666666666666664,
+        "train": 23.4625,
+        "pause": 0.0,
+        "stops": 0
+      },
+      "risk": false,
+      "trials": [
+        {
+          "op": "threshold",
+          "h": {
+            "cap": 6,
+            "gap": 0,
+            "window": 100,
+            "rules": [
+              [
+                "recent",
+                8,
+                "limit"
+              ],
+              [
+                "queue",
+                8,
+                "limit"
+              ]
+            ]
+          },
+          "m": {
+            "n": 406.8333333333333,
+            "miss": 0.0,
+            "p99": 53.666666666666664,
+            "train": 23.4625,
+            "pause": 0.0,
+            "stops": 0
+          }
+        },
+        {
+          "op": "remove",
+          "h": {
+            "cap": 6,
+            "gap": 0,
+            "window": 100,
+            "rules": [
+              [
+                "recent",
+                8,
+                "limit"
+              ]
+            ]
+          },
+          "m": {
+            "n": 406.8333333333333,
+            "miss": 0.0,
+            "p99": 53.666666666666664,
+            "train": 23.4625,
+            "pause": 0.0,
+            "stops": 0
+          }
+        }
+      ],
+      "winner": "keep",
+      "h": {
+        "cap": 6,
+        "gap": 0,
+        "window": 100,
+        "rules": [
+          [
+            "recent",
+            8,
+            "limit"
+          ],
+          [
+            "queue",
+            10,
+            "limit"
+          ]
+        ]
+      },
+      "after": {
+        "n": 406.8333333333333,
+        "miss": 0.0,
+        "p99": 53.666666666666664,
+        "train": 23.4625,
+        "pause": 0.0,
+        "stops": 0
+      },
+      "weights": {
+        "add_recent": 1.5,
+        "add_age": 0.7224999999999999,
+        "remove": 0.7224999999999999,
+        "order": 0.85,
+        "threshold": 1.08375,
+        "window": 0.85
+      }
+    },
+    {
+      "turn": 6,
+      "parent": {
+        "cap": 6,
+        "gap": 0,
+        "window": 100,
+        "rules": [
+          [
+            "recent",
+            8,
+            "limit"
+          ],
+          [
+            "queue",
+            10,
+            "limit"
+          ]
+        ]
+      },
+      "before": {
+        "n": 406.8333333333333,
+        "miss": 0.0,
+        "p99": 53.666666666666664,
+        "train": 23.4625,
+        "pause": 0.0,
+        "stops": 0
+      },
+      "risk": false,
+      "trials": [
+        {
+          "op": "action",
+          "h": {
+            "cap": 6,
+            "gap": 0,
+            "window": 100,
+            "rules": [
+              [
+                "recent",
+                8,
+                "sleep"
+              ],
+              [
+                "queue",
+                10,
+                "limit"
+              ]
+            ]
+          },
+          "m": {
+            "n": 406.8333333333333,
+            "miss": 37.98280562950296,
+            "p99": 256.1666666666667,
+            "train": 26.915833333333335,
+            "pause": 0.0,
+            "stops": 0
+          }
+        },
+        {
+          "op": "action",
+          "h": {
+            "cap": 6,
+            "gap": 0,
+            "window": 100,
+            "rules": [
+              [
+                "recent",
+                8,
+                "limit"
+              ],
+              [
+                "queue",
+                10,
+                "pause"
+              ]
+            ]
+          },
+          "m": {
+            "n": 406.8333333333333,
+            "miss": 0.0,
+            "p99": 53.666666666666664,
+            "train": 23.4625,
+            "pause": 0.0,
+            "stops": 0
+          }
+        }
+      ],
+      "winner": "keep",
+      "h": {
+        "cap": 6,
+        "gap": 0,
+        "window": 100,
+        "rules": [
+          [
+            "recent",
+            8,
+            "limit"
+          ],
+          [
+            "queue",
+            10,
+            "limit"
+          ]
+        ]
+      },
+      "after": {
+        "n": 406.8333333333333,
+        "miss": 0.0,
+        "p99": 53.666666666666664,
+        "train": 23.4625,
+        "pause": 0.0,
+        "stops": 0
+      },
+      "weights": {
+        "add_recent": 1.5,
+        "add_age": 0.7224999999999999,
+        "remove": 0.7224999999999999,
+        "order": 0.85,
+        "threshold": 1.08375,
+        "window": 0.85,
+        "action": 0.7224999999999999
+      }
+    },
+    {
+      "turn": 7,
+      "parent": {
+        "cap": 6,
+        "gap": 0,
+        "window": 100,
+        "rules": [
+          [
+            "recent",
+            8,
+            "limit"
+          ],
+          [
+            "queue",
+            10,
+            "limit"
+          ]
+        ]
+      },
+      "before": {
+        "n": 406.8333333333333,
+        "miss": 0.0,
+        "p99": 53.666666666666664,
+        "train": 23.4625,
+        "pause": 0.0,
+        "stops": 0
+      },
+      "risk": false,
+      "trials": [
+        {
+          "op": "window",
+          "h": {
+            "cap": 6,
+            "gap": 0,
+            "window": 50,
+            "rules": [
+              [
+                "recent",
+                8,
+                "limit"
+              ],
+              [
+                "queue",
+                10,
+                "limit"
+              ]
+            ]
+          },
+          "m": {
+            "n": 406.8333333333333,
+            "miss": 21.876160138544396,
+            "p99": 139.5,
+            "train": 26.797777777777778,
+            "pause": 0.0,
+            "stops": 0
+          }
+        },
+        {
+          "op": "threshold",
+          "h": {
+            "cap": 6,
+            "gap": 0,
+            "window": 100,
+            "rules": [
+              [
+                "recent",
+                12,
+                "limit"
+              ],
+              [
+                "queue",
+                10,
+                "limit"
+              ]
+            ]
+          },
+          "m": {
+            "n": 406.8333333333333,
+            "miss": 17.418119766520462,
+            "p99": 135.83333333333334,
+            "train": 26.755555555555553,
+            "pause": 0.0,
+            "stops": 0
+          }
+        }
+      ],
+      "winner": "keep",
+      "h": {
+        "cap": 6,
+        "gap": 0,
+        "window": 100,
+        "rules": [
+          [
+            "recent",
+            8,
+            "limit"
+          ],
+          [
+            "queue",
+            10,
+            "limit"
+          ]
+        ]
+      },
+      "after": {
+        "n": 406.8333333333333,
+        "miss": 0.0,
+        "p99": 53.666666666666664,
+        "train": 23.4625,
+        "pause": 0.0,
+        "stops": 0
+      },
+      "weights": {
+        "add_recent": 1.5,
+        "add_age": 0.7224999999999999,
+        "remove": 0.7224999999999999,
+        "order": 0.85,
+        "threshold": 0.9211874999999999,
+        "window": 0.7224999999999999,
+        "action": 0.7224999999999999
+      }
+    },
+    {
+      "turn": 8,
+      "parent": {
+        "cap": 6,
+        "gap": 0,
+        "window": 100,
+        "rules": [
+          [
+            "recent",
+            8,
+            "limit"
+          ],
+          [
+            "queue",
+            10,
+            "limit"
+          ]
+        ]
+      },
+      "before": {
+        "n": 406.8333333333333,
+        "miss": 0.0,
+        "p99": 53.666666666666664,
+        "train": 23.4625,
+        "pause": 0.0,
+        "stops": 0
+      },
+      "risk": false,
+      "trials": [
+        {
+          "op": "action",
+          "h": {
+            "cap": 6,
+            "gap": 0,
+            "window": 100,
+            "rules": [
+              [
+                "recent",
+                8,
+                "limit"
+              ],
+              [
+                "queue",
+                10,
+                "sleep"
+              ]
+            ]
+          },
+          "m": {
+            "n": 406.8333333333333,
+            "miss": 0.0,
+            "p99": 53.666666666666664,
+            "train": 23.4625,
+            "pause": 0.0,
+            "stops": 0
+          }
+        },
+        {
+          "op": "add_age",
+          "h": {
+            "cap": 6,
+            "gap": 0,
+            "window": 100,
+            "rules": [
+              [
+                "age",
+                90,
+                "pause"
+              ],
+              [
+                "recent",
+                8,
+                "limit"
+              ],
+              [
+                "queue",
+                10,
+                "limit"
+              ]
+            ]
+          },
+          "m": {
+            "n": 406.8333333333333,
+            "miss": 0.0,
+            "p99": 53.666666666666664,
+            "train": 23.4625,
+            "pause": 0.0,
+            "stops": 0
+          }
+        }
+      ],
+      "winner": "keep",
+      "h": {
+        "cap": 6,
+        "gap": 0,
+        "window": 100,
+        "rules": [
+          [
+            "recent",
+            8,
+            "limit"
+          ],
+          [
+            "queue",
+            10,
+            "limit"
+          ]
+        ]
+      },
+      "after": {
+        "n": 406.8333333333333,
+        "miss": 0.0,
+        "p99": 53.666666666666664,
+        "train": 23.4625,
+        "pause": 0.0,
+        "stops": 0
+      },
+      "weights": {
+        "add_recent": 1.5,
+        "add_age": 0.6141249999999999,
+        "remove": 0.7224999999999999,
+        "order": 0.85,
+        "threshold": 0.9211874999999999,
+        "window": 0.7224999999999999,
+        "action": 0.6141249999999999
+      }
+    },
+    {
+      "turn": 9,
+      "parent": {
+        "cap": 6,
+        "gap": 0,
+        "window": 100,
+        "rules": [
+          [
+            "recent",
+            8,
+            "limit"
+          ],
+          [
+            "queue",
+            10,
+            "limit"
+          ]
+        ]
+      },
+      "before": {
+        "n": 406.8333333333333,
+        "miss": 0.0,
+        "p99": 53.666666666666664,
+        "train": 23.4625,
+        "pause": 0.0,
+        "stops": 0
+      },
+      "risk": false,
+      "trials": [
+        {
+          "op": "threshold",
+          "h": {
+            "cap": 6,
+            "gap": 0,
+            "window": 100,
+            "rules": [
+              [
+                "recent",
+                10,
+                "limit"
+              ],
+              [
+                "queue",
+                10,
+                "limit"
+              ]
+            ]
+          },
+          "m": {
+            "n": 406.8333333333333,
+            "miss": 0.08472094835789917,
+            "p99": 76,
+            "train": 25.516666666666666,
+            "pause": 0.0,
+            "stops": 0
+          }
+        },
+        {
+          "op": "action",
+          "h": {
+            "cap": 6,
+            "gap": 0,
+            "window": 100,
+            "rules": [
+              [
+                "recent",
+                8,
+                "pause"
+              ],
+              [
+                "queue",
+                10,
+                "limit"
+              ]
+            ]
+          },
+          "m": {
+            "n": 406.8333333333333,
+            "miss": 0.0,
+            "p99": 45,
+            "train": 22.037777777777777,
+            "pause": 25.07777777777778,
+            "stops": 100.83333333333333
+          }
+        }
+      ],
+      "winner": "threshold",
+      "h": {
+        "cap": 6,
+        "gap": 0,
+        "window": 100,
+        "rules": [
+          [
+            "recent",
+            10,
+            "limit"
+          ],
+          [
+            "queue",
+            10,
+            "limit"
+          ]
+        ]
+      },
+      "after": {
+        "n": 406.8333333333333,
+        "miss": 0.08472094835789917,
+        "p99": 76,
+        "train": 25.516666666666666,
+        "pause": 0.0,
+        "stops": 0
+      },
+      "weights": {
+        "add_recent": 1.5,
+        "add_age": 0.6141249999999999,
+        "remove": 0.7224999999999999,
+        "order": 0.85,
+        "threshold": 1.38178125,
+        "window": 0.7224999999999999,
+        "action": 0.5220062499999999
+      }
+    },
+    {
+      "turn": 10,
+      "parent": {
+        "cap": 6,
+        "gap": 0,
+        "window": 100,
+        "rules": [
+          [
+            "recent",
+            10,
+            "limit"
+          ],
+          [
+            "queue",
+            10,
+            "limit"
+          ]
+        ]
+      },
+      "before": {
+        "n": 406.8333333333333,
+        "miss": 0.08472094835789917,
+        "p99": 76,
+        "train": 25.516666666666666,
+        "pause": 0.0,
+        "stops": 0
+      },
+      "risk": false,
+      "trials": [
+        {
+          "op": "remove",
+          "h": {
+            "cap": 6,
+            "gap": 0,
+            "window": 100,
+            "rules": [
+              [
+                "recent",
+                10,
+                "limit"
+              ]
+            ]
+          },
+          "m": {
+            "n": 406.8333333333333,
+            "miss": 0.08472094835789917,
+            "p99": 76,
+            "train": 25.516666666666666,
+            "pause": 0.0,
+            "stops": 0
+          }
+        },
+        {
+          "op": "add_age",
+          "h": {
+            "cap": 6,
+            "gap": 0,
+            "window": 100,
+            "rules": [
+              [
+                "age",
+                90,
+                "limit"
+              ],
+              [
+                "recent",
+                10,
+                "limit"
+              ],
+              [
+                "queue",
+                10,
+                "limit"
+              ]
+            ]
+          },
+          "m": {
+            "n": 406.8333333333333,
+            "miss": 0.0,
+            "p99": 75.5,
+            "train": 25.50638888888889,
+            "pause": 0.0,
+            "stops": 0
+          }
+        }
+      ],
+      "winner": "keep",
+      "h": {
+        "cap": 6,
+        "gap": 0,
+        "window": 100,
+        "rules": [
+          [
+            "recent",
+            10,
+            "limit"
+          ],
+          [
+            "queue",
+            10,
+            "limit"
+          ]
+        ]
+      },
+      "after": {
+        "n": 406.8333333333333,
+        "miss": 0.08472094835789917,
+        "p99": 76,
+        "train": 25.516666666666666,
+        "pause": 0.0,
+        "stops": 0
+      },
+      "weights": {
+        "add_recent": 1.5,
+        "add_age": 0.5220062499999999,
+        "remove": 0.6141249999999999,
+        "order": 0.85,
+        "threshold": 1.38178125,
+        "window": 0.7224999999999999,
+        "action": 0.5220062499999999
+      }
+    }
+  ]
+}
